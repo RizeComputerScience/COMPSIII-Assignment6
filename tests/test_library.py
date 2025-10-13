@@ -1,10 +1,36 @@
-from library import *
 import sqlite3
 import os
+import sys
+
+# Add the parent directory to the path so we can import library
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def get_db_path():
+    """Helper function to get the database path"""
+    return os.path.join(os.path.dirname(__file__), '..', 'library.db')
+
+def setup_database():
+    """Setup the database by running the library script"""
+    import subprocess
+    library_path = os.path.join(os.path.dirname(__file__), '..', 'library.py')
+    subprocess.run([sys.executable, library_path], capture_output=True)
+
+def get_fiction_books():
+    """Helper function to get fiction books from the database"""
+    db_path = get_db_path()
+    connection = sqlite3.connect(db_path)
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM books WHERE genre = 'Fiction'")
+    fiction = cursor.fetchall()
+    connection.close()
+    return fiction
+
+# Ensure database is set up before running tests
+setup_database()
 
 # Test that the books table has been created
 def test_books_table_exists():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='books';")
@@ -14,7 +40,7 @@ def test_books_table_exists():
 
 # Test that the books table has the correct columns
 def test_books_table_columns():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     cursor.execute("PRAGMA table_info(books);")
@@ -28,12 +54,13 @@ def test_books_table_columns():
 
 # Test that fiction holds all the books in the fiction genre
 def test_fiction_genre():
+    fiction = get_fiction_books()
     assert len(fiction) == 5
     assert fiction[0][1] == 'The Great Gatsby'
 
 # Test that the Handmaids Tale has been updated to a publication year of 1985
 def test_handmaids_tale_update():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     # Fetch the updated row
@@ -45,7 +72,7 @@ def test_handmaids_tale_update():
 
 # Verify that 1984 has been deleted
 def test_1984_deletion():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     # Attempt to fetch the deleted row
@@ -57,7 +84,7 @@ def test_1984_deletion():
 
 # Verify the table has 9 rows and that the rows have the correct values
 def test_final_book_table_length():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     # Fetch all rows
@@ -70,7 +97,7 @@ def test_final_book_table_length():
 
 
 def test_final_books_table_contents():
-    db_path = os.path.join(os.path.dirname(__file__), '..', 'library.db')
+    db_path = get_db_path()
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
     # Fetch all rows

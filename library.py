@@ -60,3 +60,6 @@ cursor.execute("DELETE FROM books WHERE title = '1984'")
 
 # Commit the changes
 connection.commit()
+
+# Close the connection
+connection.close()
